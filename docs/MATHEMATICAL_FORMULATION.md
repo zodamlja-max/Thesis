@@ -46,14 +46,14 @@ $$\tilde{z} = \frac{z - z_{\min}}{z_{\max} - z_{\min}}$$
 
 Define the set of available Radio Access Technologies:
 
-$$\mathcal{A} = \{\text{TETRA-TMO}, \text{TETRA-DMO}, \text{LTE}, \text{5G}, \text{NR-SideLink}, \text{Satellite}, \text{MANET}\}$$
+$$\mathcal{A} = \{\text{LMR}, \text{LTE}, \text{5G}, \text{Satellite}, \text{WiFi}, ...\}$$
 
 At time $t$, the **available arms** are:
 $$\mathcal{A}_t = \{a \in \mathcal{A} : a \text{ is physically accessible at time } t\}$$
 
 Each arm $a$ has **intrinsic characteristics**:
 
-$$\Theta_a = \{\mu_a, \sigma_a, f_{\min}^a, f_{\max}^a, B_a, E_a, m_a, d_a\}$$
+$$\Theta_a = \{\mu_a, \sigma_a, f_{\min}^a, f_{\max}^a, B_a, E_a\}$$
 
 Where:
 - $\mu_a$: Mean expected reward (throughput)
@@ -61,29 +61,15 @@ Where:
 - $f_{\min}^a, f_{\max}^a$: Frequency band range
 - $B_a$: Bandwidth
 - $E_a$: Energy consumption profile
-- $m_a$: Network mode (TMO=infrastructure-dependent, DMO=peer-to-peer, etc.)
-- $d_a$: Maximum transmission distance (range)
-
-#### RAT Characteristics Table
-
-| RAT | Coverage | Bandwidth | Range | Infrastructure | Latency | Power | Cost |
-|-----|----------|-----------|-------|-----------------|---------|-------|------|
-| TETRA-TMO | Regional | 25 kHz | ~30 km | Required | 50-100 ms | Low | High |
-| TETRA-DMO | Local | 25 kHz | ~3 km | Independent | 20-50 ms | Low | N/A |
-| LTE | Wide | 20 MHz | ~35 km | Required | 30-100 ms | High | Medium |
-| 5G | Local/Wide | 100 MHz | ~2-10 km | Required | 1-10 ms | Very High | High |
-| NR-SideLink | Ad-hoc | 20-100 MHz | ~1-2 km | Independent | 5-50 ms | Medium | N/A |
-| Satellite | Global | 5-50 MHz | Global | Always | 500-700 ms | Medium | Very High |
-| MANET | Ad-hoc | Variable | ~1 km | Independent | 50-200 ms | Low-Med | N/A |
 
 ### 2.4 Reward Function: $r(a, \mathbf{x}_t)$
 
 The reward is a **context-dependent, multi-objective function**:
 
-$$r(a, \mathbf{x}_t) = w_{\text{tput}}(\mathbf{x}_t) \cdot r_{\text{tput}}(a, \mathbf{x}_t) + w_{\text{lat}}(\mathbf{x}_t) \cdot r_{\text{lat}}(a, \mathbf{x}_t) + w_{\text{rel}}(\mathbf{x}_t) \cdot r_{\text{rel}}(a, \mathbf{x}_t)$$
+$$r(a, \mathbf{x}_t) = w_{\text{tput}} \cdot r_{\text{tput}}(a, \mathbf{x}_t) + w_{\text{lat}} \cdot r_{\text{lat}}(a, \mathbf{x}_t) + w_{\text{rel}} \cdot r_{\text{rel}}(a, \mathbf{x}_t)$$
 
 **Component 1 - Throughput Reward**:
-$$r_{\text{tput}}(a, \mathbf{x}_t) = \frac{\text{Tput}_a(t)}{\text{Tput}_{\text{max}}} \in [0, 1]$$
+$$r_{\text{tput}}(a, \mathbf{x}_t) = \frac{\text{Tput}_a(t)}{\text{Tput}_{\max}} \in [0, 1]$$
 
 Where $\text{Tput}_a(t)$ is measured throughput on RAT $a$ at time $t$.
 
@@ -131,11 +117,7 @@ $$g_1^a(\mathbf{x}_t) = \mathbb{E}[\text{Lat}_a(t) | \mathbf{x}_t] - \text{Lat}_
 
 Must ensure: $\mathbb{E}[\text{Lat}_a(t) | \mathbf{x}_t] \leq \text{Lat}_{\text{max}}$
 
-For mission-critical first responders:
-- **Real-time speech**: $\text{Lat}_{\text{max}} = 50$ ms (TETRA-DMO, NR-SideLink preferred)
-- **Real-time video**: $\text{Lat}_{\text{max}} = 150$ ms (LTE, 5G)
-- **Data transfer**: $\text{Lat}_{\text{max}} = 300$ ms (Satellite acceptable)
-- **Emergency alert**: $\text{Lat}_{\text{max}} = 100$ ms (any infrastructure RAT)
+For mission-critical first responders: $\text{Lat}_{\text{max}} \in [50, 200]$ ms (application-dependent)
 
 #### Constraint 2: Connection Continuity Safety
 
@@ -143,7 +125,7 @@ $$g_2^a(\mathbf{x}_t) = P(\text{Disconnection}_a | \mathbf{x}_t) - P_{\text{drop
 
 Must ensure: $P(\text{Disconnection}_a | \mathbf{x}_t) \leq P_{\text{drop,max}}$
 
-For first responders: $P_{\text{drop,max}} = 0.01$ (99% availability)
+Typically: $P_{\text{drop,max}} = 0.01$ (99% availability)
 
 #### Constraint 3: Signal Quality Safety
 
@@ -151,11 +133,7 @@ $$g_3^a(\mathbf{x}_t) = -\text{RSRP}_a(t) + \text{RSRP}_{\text{min}}$$
 
 Must ensure: $\text{RSRP}_a(t) \geq \text{RSRP}_{\text{min}}$
 
-RAT-specific thresholds:
-- TETRA: RSRP ≥ -100 dBm (robust receivers)
-- LTE/5G: RSRP ≥ -130 dBm
-- NR-SideLink: RSRP ≥ -110 dBm
-- Satellite: Variable (acquisition dependent)
+Typically: $\text{RSRP}_{\text{min}} = -130$ dBm
 
 #### Constraint 4: Throughput Adequacy
 
@@ -163,19 +141,11 @@ $$g_4^a(\mathbf{x}_t) = \text{Tput}_{\text{min}} - \mathbb{E}[\text{Tput}_a(t) |
 
 Must ensure: $\mathbb{E}[\text{Tput}_a(t) | \mathbf{x}_t] \geq \text{Tput}_{\text{min}}$
 
-Application-dependent:
-- Voice: 4-16 kbps (all RATs sufficient)
-- Video: 500 kbps - 2 Mbps (LTE, 5G, NR-SideLink)
-- File transfer: 1 Mbps+ (LTE, 5G preferred)
+#### Constraint 5: Energy Efficiency
 
-#### Constraint 5: Coverage and Accessibility
+$$g_5^a(\mathbf{x}_t) = \frac{E_{\text{consumed}}^a(t)}{\text{Tput}_a(t)} - E_{\text{efficiency,max}}$$
 
-$$g_5^a(\mathbf{x}_t) = \begin{cases}
-0 & \text{if } a \text{ is in coverage at location } \mathbf{x}_{\text{loc}} \\
-1 & \text{otherwise}
-\end{cases}$$
-
-Must ensure: RAT is physically accessible at current location.
+Must ensure energy per bit stays within bounds.
 
 ### 3.3 Probabilistic Safety Guarantees: CVaR Formulation
 
@@ -295,92 +265,16 @@ With proper CVaR estimates, safety violations decrease as $O(1/\sqrt{T})$.
 
 | Parameter | Symbol | Typical Value | Meaning |
 |-----------|--------|---------------|----------|
-| Max Latency | $\text{Lat}_{\max}$ | 50-300 ms | Hard upper bound for mission-critical |
-| Safety Latency | $\text{Lat}_{\text{safety}}$ | 100-400 ms | CVaR threshold for stochastic guarantee |
+| Max Latency | $\text{Lat}_{\max}$ | 100-200 ms | Hard upper bound for mission-critical |
+| Safety Latency | $\text{Lat}_{\text{safety}}$ | 150-300 ms | CVaR threshold for stochastic guarantee |
 | Max Drop Probability | $P_{\text{drop,max}}$ | 0.01 | 99% uptime requirement |
 | CVaR Confidence | $\alpha$ | 0.05 | 95% confidence level |
 | Exploration Rate | $\eta_0$ | 0.1-0.5 | Initial exploration coefficient |
 | Context Dimension | $d$ | 8-12 | Number of context features |
-| Number of RATs | $|\mathcal{A}|$ | 7 | TETRA-TMO, TETRA-DMO, LTE, 5G, NR-SideLink, Satellite, MANET |
 
-## 7. RAT-Specific Characteristics for SC-CMAB
-
-### TETRA TMO (Terrestrial Mobile Operating)
-- **Infrastructure**: Network-based, requires base station
-- **Coverage**: Regional (~30 km range)
-- **Latency**: 50-100 ms (typically 50-80 ms)
-- **Reliability**: 99%+ (mission-critical systems)
-- **Bandwidth**: 25 kHz channels
-- **Power**: Low consumption (~1-2W)
-- **Cost**: High subscription/licensing
-- **Context dependency**: Excellent in urban areas with infrastructure
-
-### TETRA DMO (Direct Mode Operation)
-- **Infrastructure**: Peer-to-peer, infrastructure-independent
-- **Coverage**: Local (~3 km range)
-- **Latency**: 20-50 ms (fast)
-- **Reliability**: 95-98% (limited by range)
-- **Bandwidth**: 25 kHz channels
-- **Power**: Low consumption (~1-2W)
-- **Cost**: No recurring fees (hardware cost)
-- **Context dependency**: Superior for tactical teams, small range
-
-### LTE (4G)
-- **Infrastructure**: Network-based, widespread coverage
-- **Coverage**: Wide (~35 km range)
-- **Latency**: 30-100 ms
-- **Reliability**: 98-99.5%
-- **Bandwidth**: 20 MHz channels
-- **Power**: High consumption (~3-5W)
-- **Cost**: Medium subscription fees
-- **Context dependency**: Best for broadband data, commercial networks
-
-### 5G NR (New Radio)
-- **Infrastructure**: Network-based, growing coverage
-- **Coverage**: Local to wide (~2-10 km range)
-- **Latency**: 1-10 ms (ultra-low)
-- **Reliability**: 99%+ (when available)
-- **Bandwidth**: 100 MHz+ channels
-- **Power**: Very high consumption (~4-8W)
-- **Cost**: High subscription fees
-- **Context dependency**: Best for real-time video, low latency critical
-
-### NR-Sidelink (V2X Communication)
-- **Infrastructure**: Peer-to-peer (device-to-device), infrastructure-optional
-- **Coverage**: Ad-hoc (~1-2 km range)
-- **Latency**: 5-50 ms (depending on relay hops)
-- **Reliability**: 95-99% (depending on network density)
-- **Bandwidth**: 20-100 MHz (shared spectrum)
-- **Power**: Medium consumption (~2-4W)
-- **Cost**: No additional fees (part of device)
-- **Context dependency**: Excellent for team coordination, ad-hoc networks
-
-### Satellite
-- **Infrastructure**: Always available globally
-- **Coverage**: Global (everywhere)
-- **Latency**: 500-700 ms (due to orbital mechanics)
-- **Reliability**: 99%+ (unaffected by terrestrial conditions)
-- **Bandwidth**: 5-50 MHz (limited)
-- **Power**: Medium consumption (~2-3W)
-- **Cost**: Very high per-GB charges ($10-100/GB)
-- **Context dependency**: Last resort, unacceptable latency except for messaging
-
-### MANET (Mobile Ad-hoc Network)
-- **Infrastructure**: Peer-to-peer, self-organizing mesh
-- **Coverage**: Ad-hoc (~1 km per hop)
-- **Latency**: 50-200 ms (depends on path length)
-- **Reliability**: 85-95% (varies with network topology)
-- **Bandwidth**: Variable (limited by wireless medium)
-- **Power**: Low-medium consumption (~1-3W)
-- **Cost**: No recurring fees (mesh protocol)
-- **Context dependency**: Valuable when infrastructure unavailable
-
-## 8. References and Related Work
+## 7. References and Related Work
 
 - **CMAB Theory**: Auer et al. (2002), Beygelzimer et al. (2011)
 - **Safe RL**: Garcia & Fernández (2015), Altman (1998)
 - **CVaR Optimization**: Rockafellar & Uryasev (2000, 2002)
 - **Network Selection**: Vesely & Schlegel (2017), Zhao et al. (2019)
-- **TETRA Specifications**: ETSI EN 300 392 series
-- **3GPP Standards**: LTE/5G specifications (3GPP TS 36.xxx, 38.xxx)
-- **5G Sidelink**: 3GPP TS 38.174 (V2X and ProSe)
